@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trae History Exporter</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'app-bg': '#0B1120',
+            'app-surface': '#151E32',
+            'app-surface-elevated': '#1E293B',
+            'app-border': '#2A3A55',
+            'app-border-strong': '#3B5075',
+            'app-accent': '#22D3EE',
+            'app-accent-dim': '#0891B2',
+            'app-warning': '#F59E0B',
+            'app-success': '#34D399',
+            'app-danger': '#FB7185',
+            'app-text-primary': '#F8FAFC',
+            'app-text-secondary': '#94A3B8',
+            'app-text-muted': '#64748B',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', '"SF Mono"', 'Consolas', '"Roboto Mono"', 'monospace'],
+          },
+          boxShadow: {
+            'glow': '0 0 20px rgba(34, 211, 238, 0.25)',
+            'glow-sm': '0 0 10px rgba(34, 211, 238, 0.15)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #0B1120;
+      --surface: #151E32;
+      --surface-elevated: #1E293B;
+      --border: #2A3A55;
+      --accent: #22D3EE;
+      --accent-dim: #0891B2;
+      --success: #34D399;
+    }
+
+    body {
+      background-color: var(--bg);
+      font-family: 'Inter', system-ui, sans-serif;
+      color: #F8FAFC;
+    }
+
+    .flow-track {
+      position: relative;
+      height: 2px;
+      background: linear-gradient(90deg, var(--border) 0%, var(--border) 100%);
+      border-radius: 1px;
+    }
+
+    .flow-track.active {
+      background: linear-gradient(90deg, var(--accent-dim) 0%, var(--accent) 50%, var(--accent-dim) 100%);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.3);
+    }
+
+    .flow-particle {
+      position: absolute;
+      top: 50%;
+      width: 8px;
+      height: 8px;
+      background: var(--accent);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 8px var(--accent), 0 0 16px var(--accent);
+      opacity: 0;
+      left: 0;
+    }
+
+    .flowing .flow-particle {
+      animation: moveParticle 2.4s ease-in-out infinite;
+    }
+
+    .flow-particle:nth-child(1) { animation-delay: 0s; }
+    .flow-particle:nth-child(2) { animation-delay: 0.6s; }
+    .flow-particle:nth-child(3) { animation-delay: 1.2s; }
+    .flow-particle:nth-child(4) { animation-delay: 1.8s; }
+
+    @keyframes moveParticle {
+      0% { left: 0; opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+      10% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      90% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      100% { left: 100%; opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+    }
+
+    .stage-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--border);
+      transition: all 0.4s ease;
+    }
+
+    .flowing .stage-dot { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+    .flow-complete .stage-dot { background: var(--success); box-shadow: 0 0 10px var(--success); }
+    .flow-complete .flow-track { background: linear-gradient(90deg, var(--success) 0%, var(--success) 100%); box-shadow: 0 0 12px rgba(52, 211, 153, 0.3); }
+
+    .progress-fill {
+      background: linear-gradient(90deg, var(--accent-dim) 0%, var(--accent) 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .progress-fill::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
+      animation: shimmer 1.5s infinite;
+    }
+
+    @keyframes shimmer {
+      0% { left: -100%; }
+      100% { left: 100%; }
+    }
+
+    .custom-checkbox:checked {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='white' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z'/%3e%3c/svg%3e");
+    }
+
+    .spinner {
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      width: 16px;
+      height: 16px;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .status-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-dim) 0%, var(--accent) 100%);
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.1);
+      box-shadow: 0 0 20px rgba(34, 211, 238, 0.35);
+    }
+
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .app-card { transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+    .app-card:hover { border-color: var(--app-border-strong); }
+
+    .settings-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    .settings-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .settings-panel {
+      transform: translateX(100%);
+      transition: transform 0.3s ease;
+    }
+    .settings-panel.open { transform: translateX(0); }
+
+    .theme-option { transition: all 0.2s ease; }
+    .theme-option.active {
+      border-color: var(--accent);
+      background: rgba(34, 211, 238, 0.1);
+      color: var(--accent);
+    }
+
+    .desktop-bg {
+      background: radial-gradient(ellipse at top, #1e3a5f 0%, #0B1120 50%, #050811 100%);
+    }
+
+    .app-window {
+      width: 100%;
+      max-width: 920px;
+      height: 85vh;
+      max-height: 780px;
+      min-height: 560px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.03) inset, 0 0 80px rgba(34, 211, 238, 0.08);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .window-titlebar {
+      height: 40px;
+      background: rgba(21, 30, 50, 0.95);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      -webkit-app-region: drag;
+      app-region: drag;
+    }
+
+    .window-drag-region {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 12px;
+      height: 100%;
+      -webkit-app-region: drag;
+      app-region: drag;
+    }
+
+    .window-controls {
+      display: flex;
+      align-items: center;
+      height: 100%;
+      -webkit-app-region: no-drag;
+      app-region: no-drag;
+    }
+
+    .window-btn {
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--app-text-secondary);
+      transition: all 0.15s ease;
+    }
+
+    .window-btn:hover { background: var(--app-surface-elevated); color: var(--app-text-primary); }
+    .window-btn.window-close:hover { background: var(--app-danger); color: white; }
+
+    .app-content { flex: 1; overflow-y: auto; padding: 24px; }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--app-border-strong); }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-app-accent/30 selection:text-white flex items-center justify-center p-4 desktop-bg">
+  <div class="app-window">
+    <div class="window-titlebar">
+      <div class="window-drag-region">
+        <div class="w-6 h-6 rounded-md bg-gradient-to-br from-app-accent-dim to-app-accent flex items-center justify-center">
+          <svg class="w-3.5 h-3.5 text-app-bg" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+          </svg>
+        </div>
+        <span class="text-xs font-medium text-app-text-secondary ml-2">Trae History Exporter</span>
+      </div>
+      <div class="window-controls">
+        <button class="window-btn" title="最小化">
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path></svg>
+        </button>
+        <button class="window-btn" title="最大化">
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1" stroke-width="2"></rect></svg>
+        </button>
+        <button class="window-btn window-close" title="关闭">
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="app-content">
+      <header class="flex items-center justify-between mb-6">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-app-accent-dim to-app-accent flex items-center justify-center shadow-glow-sm">
+            <svg class="w-5 h-5 text-app-bg" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+            </svg>
+          </div>
+          <h1 class="text-lg font-semibold text-app-text-primary tracking-tight">Trae History Exporter</h1>
+        </div>
+        <button id="settings-btn" class="p-2 rounded-lg hover:bg-app-surface text-app-text-secondary transition-colors" title="设置">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+          </svg>
+        </button>
+      </header>
+
+      <div id="flow-card" class="app-card bg-app-surface border border-app-border rounded-xl p-5 mb-4 opacity-60 transition-opacity duration-500">
+        <div class="flex items-center justify-between mb-4">
+          <span class="text-xs font-medium text-app-text-secondary uppercase tracking-wider">数据流</span>
+          <span id="flow-status" class="text-xs font-mono text-app-text-muted">等待开始</span>
+        </div>
+        <div class="relative px-8">
+          <div id="flow-track" class="flow-track"></div>
+          <div class="absolute top-1/2 left-8 -translate-y-1/2 w-full flex justify-between pr-16 pointer-events-none">
+            <div class="stage-dot-container flex flex-col items-center gap-2 -translate-x-1/2"><div class="stage-dot"></div><span class="text-[10px] text-app-text-muted font-medium">扫描</span></div>
+            <div class="stage-dot-container flex flex-col items-center gap-2"><div class="stage-dot"></div><span class="text-[10px] text-app-text-muted font-medium">解密</span></div>
+            <div class="stage-dot-container flex flex-col items-center gap-2"><div class="stage-dot"></div><span class="text-[10px] text-app-text-muted font-medium">分类</span></div>
+            <div class="stage-dot-container flex flex-col items-center gap-2 translate-x-1/2"><div class="stage-dot"></div><span class="text-[10px] text-app-text-muted font-medium">写入</span></div>
+          </div>
+          <div id="particles" class="absolute inset-0 px-8 pointer-events-none">
+            <div class="flow-particle"></div><div class="flow-particle"></div><div class="flow-particle"></div><div class="flow-particle"></div>
+          </div>
+          <div class="absolute top-1/2 left-4 -translate-y-1/2 -translate-x-1/2 w-8 h-8 rounded-lg bg-app-surface-elevated border border-app-border flex items-center justify-center"><span class="text-[10px] font-mono font-bold text-app-text-secondary">DB</span></div>
+          <div class="absolute top-1/2 right-4 -translate-y-1/2 translate-x-1/2 w-8 h-8 rounded-lg bg-app-surface-elevated border border-app-border flex items-center justify-center"><span class="text-[10px] font-mono font-bold text-app-text-secondary">MD</span></div>
+        </div>
+      </div>
+
+      <div class="app-card bg-app-surface border border-app-border rounded-xl p-5 mb-4">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-6 h-6 rounded-full bg-app-surface-elevated border border-app-border flex items-center justify-center"><span class="text-xs font-semibold text-app-accent">1</span></div>
+          <h2 class="text-sm font-semibold text-app-text-primary">选择 Trae 数据库</h2>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <div class="flex-1 relative">
+            <input type="text" id="db-path" value="" placeholder="点击“自动扫描”查找本地数据库" class="w-full bg-app-surface-elevated border border-app-border rounded-lg px-3 py-2.5 text-xs font-mono text-app-text-primary placeholder-app-text-muted focus:outline-none focus:border-app-border-strong focus:ring-1 focus:ring-app-border-strong transition-all" readonly>
+            <div id="db-status" class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 text-[11px] font-medium text-app-text-muted"><span id="db-status-dot" class="w-1.5 h-1.5 rounded-full bg-app-text-muted"></span><span id="db-status-text">未扫描</span></div>
+          </div>
+          <div class="flex gap-2">
+            <button id="auto-scan-btn" class="px-4 py-2.5 bg-app-surface-elevated border border-app-border rounded-lg text-xs font-medium text-app-text-primary hover:bg-[#334155] transition-colors whitespace-nowrap flex items-center gap-2">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+              自动扫描
+            </button>
+            <button class="px-4 py-2.5 bg-app-surface-elevated border border-app-border rounded-lg text-xs font-medium text-app-text-primary hover:bg-[#334155] transition-colors whitespace-nowrap">浏览</button>
+          </div>
+        </div>
+        <div class="mt-3 flex items-start gap-2 text-xs text-app-warning">
+          <svg class="w-4 h-4 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+          <span>扫描进程内存需要管理员权限，密钥仅用于本地解密，不会上传网络。</span>
+        </div>
+      </div>
+
+      <div class="app-card bg-app-surface border border-app-border rounded-xl p-5 mb-4">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-6 h-6 rounded-full bg-app-surface-elevated border border-app-border flex items-center justify-center"><span class="text-xs font-semibold text-app-accent">2</span></div>
+          <h2 class="text-sm font-semibold text-app-text-primary">输出设置</h2>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-3 mb-4">
+          <div class="flex-1 relative">
+            <input type="text" id="output-path" value="D:\\exports\\trae-history" class="w-full bg-app-surface-elevated border border-app-border rounded-lg px-3 py-2.5 text-xs font-mono text-app-text-primary focus:outline-none focus:border-app-border-strong focus:ring-1 focus:ring-app-border-strong transition-all" readonly>
+          </div>
+          <button class="px-4 py-2.5 bg-app-surface-elevated border border-app-border rounded-lg text-xs font-medium text-app-text-primary hover:bg-[#334155] transition-colors whitespace-nowrap">选择目录</button>
+        </div>
+        <div class="flex flex-wrap gap-4">
+          <label class="flex items-center gap-2 cursor-pointer group">
+            <input type="checkbox" checked class="custom-checkbox appearance-none w-4 h-4 rounded border border-app-border bg-transparent checked:bg-app-accent checked:border-app-accent transition-colors cursor-pointer">
+            <span class="text-xs text-app-text-secondary group-hover:text-app-text-primary transition-colors">按项目分类</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer group">
+            <input type="checkbox" checked class="custom-checkbox appearance-none w-4 h-4 rounded border border-app-border bg-transparent checked:bg-app-accent checked:border-app-accent transition-colors cursor-pointer">
+            <span class="text-xs text-app-text-secondary group-hover:text-app-text-primary transition-colors">跳过已导出的会话</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="app-card bg-app-surface border border-app-border rounded-xl p-5 mb-4">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-6 h-6 rounded-full bg-app-surface-elevated border border-app-border flex items-center justify-center"><span class="text-xs font-semibold text-app-accent">3</span></div>
+          <h2 class="text-sm font-semibold text-app-text-primary">开始导出</h2>
+        </div>
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <p class="text-xs text-app-text-secondary max-w-md">导出过程将自动解密数据库，按项目分类，并生成与 Trae 官方导出格式一致的 Markdown 文件。</p>
+          <button id="export-btn" class="btn-primary px-6 py-2.5 rounded-lg text-sm font-semibold text-app-bg shadow-glow-sm whitespace-nowrap">开始导出</button>
+        </div>
+      </div>
+
+      <div class="app-card bg-app-surface border border-app-border rounded-xl p-5 mb-4">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <h3 class="text-xs font-semibold text-app-text-secondary uppercase tracking-wider">导出进度</h3>
+            <span id="progress-percent" class="text-xs font-mono text-app-accent">0%</span>
+          </div>
+          <span id="progress-count" class="text-xs font-mono text-app-text-secondary">0 / 715</span>
+        </div>
+        <div class="h-2 bg-app-surface-elevated rounded-full overflow-hidden mb-3"><div id="progress-bar" class="progress-fill h-full rounded-full w-0 transition-all duration-300"></div></div>
+        <div class="flex items-center gap-2 text-xs"><span class="text-app-text-muted">当前:</span><span id="current-file" class="font-mono text-app-text-secondary truncate">等待开始</span></div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="app-card bg-app-surface border border-app-border rounded-xl p-4"><div id="stat-projects" class="text-2xl font-semibold font-mono text-app-text-primary mb-1">0</div><div class="text-[11px] text-app-text-secondary uppercase tracking-wider">项目数</div></div>
+        <div class="app-card bg-app-surface border border-app-border rounded-xl p-4"><div id="stat-new" class="text-2xl font-semibold font-mono text-app-accent mb-1">0</div><div class="text-[11px] text-app-text-secondary uppercase tracking-wider">新增</div></div>
+        <div class="app-card bg-app-surface border border-app-border rounded-xl p-4"><div id="stat-skipped" class="text-2xl font-semibold font-mono text-app-warning mb-1">0</div><div class="text-[11px] text-app-text-secondary uppercase tracking-wider">跳过</div></div>
+        <div class="app-card bg-app-surface border border-app-border rounded-xl p-4"><div id="stat-failed" class="text-2xl font-semibold font-mono text-app-danger mb-1">0</div><div class="text-[11px] text-app-text-secondary uppercase tracking-wider">失败</div></div>
+      </div>
+    </div>
+
+    <div id="settings-backdrop" class="settings-backdrop absolute inset-0 bg-black/60 z-40"></div>
+    <div id="settings-panel" class="settings-panel absolute top-0 right-0 bottom-0 w-full max-w-[360px] bg-app-surface border-l border-app-border z-50 shadow-2xl flex flex-col">
+      <div class="flex items-center justify-between p-5 border-b border-app-border">
+        <h2 class="text-sm font-semibold text-app-text-primary">设置</h2>
+        <button id="settings-close" class="p-1.5 rounded-lg hover:bg-app-surface-elevated text-app-text-secondary transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <div class="flex-1 overflow-y-auto p-5 space-y-6">
+        <div>
+          <label class="block text-xs font-medium text-app-text-secondary mb-3">主题</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button class="theme-option active px-3 py-2 rounded-lg border border-app-border bg-app-surface-elevated text-xs font-medium text-app-text-secondary hover:text-app-text-primary" data-theme="dark">深色</button>
+            <button class="theme-option px-3 py-2 rounded-lg border border-app-border bg-app-surface-elevated text-xs font-medium text-app-text-secondary hover:text-app-text-primary" data-theme="light">浅色</button>
+            <button class="theme-option px-3 py-2 rounded-lg border border-app-border bg-app-surface-elevated text-xs font-medium text-app-text-secondary hover:text-app-text-primary" data-theme="system">跟随系统</button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-app-text-secondary mb-3">索引文件位置</label>
+          <div class="flex gap-2">
+            <input type="text" value="D:\\exports\\trae-history\\.trae-export-index.json" class="flex-1 bg-app-surface-elevated border border-app-border rounded-lg px-3 py-2 text-xs font-mono text-app-text-primary focus:outline-none focus:border-app-border-strong" readonly>
+            <button class="px-3 py-2 bg-app-surface-elevated border border-app-border rounded-lg text-xs font-medium text-app-text-primary hover:bg-[#334155] transition-colors">选择</button>
+          </div>
+          <p class="mt-2 text-[11px] text-app-text-muted">用于增量导出，记录已导出的 session_id。</p>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-app-text-secondary mb-3">密钥缓存</label>
+          <div class="flex items-center justify-between p-3 bg-app-surface-elevated border border-app-border rounded-lg">
+            <div class="flex items-center gap-2 text-xs text-app-text-secondary"><span class="w-1.5 h-1.5 rounded-full bg-app-success"></span>已缓存 1 个密钥</div>
+            <button id="clear-key-cache" class="px-3 py-1.5 rounded-md border border-app-border text-[11px] font-medium text-app-text-secondary hover:text-app-danger hover:border-app-danger transition-colors">清除</button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-app-text-secondary mb-3">日志级别</label>
+          <select class="w-full bg-app-surface-elevated border border-app-border rounded-lg px-3 py-2.5 text-xs text-app-text-primary focus:outline-none focus:border-app-border-strong"><option>Info</option><option>Debug</option><option>Warn</option><option>Error</option></select>
+        </div>
+        <div class="pt-4 border-t border-app-border">
+          <div class="flex items-center justify-between text-[11px] text-app-text-muted"><span>版本</span><span class="font-mono">0.1.0-alpha</span></div>
+          <p class="mt-2 text-[11px] text-app-text-muted leading-relaxed">所有数据操作均在本地完成。扫描进程内存需要管理员权限。</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast-container" class="absolute bottom-6 right-6 flex flex-col gap-2 z-50 pointer-events-none"></div>
+  </div>
+
+  <script>
+    const exportBtn = document.getElementById('export-btn');
+    const flowCard = document.getElementById('flow-card');
+    const flowTrack = document.getElementById('flow-track');
+    const particles = document.getElementById('particles');
+    const flowStatus = document.getElementById('flow-status');
+    const progressBar = document.getElementById('progress-bar');
+    const progressPercent = document.getElementById('progress-percent');
+    const progressCount = document.getElementById('progress-count');
+    const currentFile = document.getElementById('current-file');
+    const statNew = document.getElementById('stat-new');
+    const statSkipped = document.getElementById('stat-skipped');
+    const statProjects = document.getElementById('stat-projects');
+
+    const autoScanBtn = document.getElementById('auto-scan-btn');
+    const dbPathInput = document.getElementById('db-path');
+    const dbStatus = document.getElementById('db-status');
+    const dbStatusDot = document.getElementById('db-status-dot');
+    const dbStatusText = document.getElementById('db-status-text');
+    const settingsBtn = document.getElementById('settings-btn');
+    const settingsBackdrop = document.getElementById('settings-backdrop');
+    const settingsPanel = document.getElementById('settings-panel');
+    const settingsClose = document.getElementById('settings-close');
+    const themeOptions = document.querySelectorAll('.theme-option');
+    const clearKeyCacheBtn = document.getElementById('clear-key-cache');
+    const toastContainer = document.getElementById('toast-container');
+
+    const sampleFiles = [
+      'project-a/分析公众号文章.md','project-a/调研模板消息规范.md','project-a/设计 Tauri 桌面应用架构.md',
+      'project-a/部署脚本.md','project-b/网络配置.md','personal/读书笔记.md',
+      'personal/2026 年度计划.md','project-a/Rust SQLCipher 解密实现.md','project-b/进程内存扫描方案.md','project-c/Agent 状态机设计.md',
+    ];
+    const sampleProjects = ['project-a','project-b','personal'];
+
+    let isExporting = false, progress = 0, total = 715, newCount = 0, skippedCount = 0;
+
+    function startExport() {
+      if (isExporting) return;
+      isExporting = true; progress = 0; newCount = 0; skippedCount = 0;
+      exportBtn.disabled = true; exportBtn.textContent = '导出中...';
+      flowCard.classList.remove('opacity-60'); flowCard.classList.add('opacity-100');
+      flowTrack.classList.add('active'); particles.classList.add('flowing');
+      flowStatus.textContent = '正在处理'; flowStatus.classList.add('status-pulse','text-app-accent'); flowStatus.classList.remove('text-app-text-muted');
+      const interval = setInterval(() => {
+        const increment = Math.floor(Math.random()*8)+3;
+        progress = Math.min(progress+increment, total);
+        const percent = Math.round((progress/total)*100);
+        progressBar.style.width = `${percent}%`; progressPercent.textContent = `${percent}%`; progressCount.textContent = `${progress} / ${total}`;
+        currentFile.textContent = `导出 ${sampleFiles[Math.floor(Math.random()*sampleFiles.length)]}`;
+        if (Math.random() > 0.3) newCount++; else skippedCount++;
+        statNew.textContent = newCount; statSkipped.textContent = skippedCount; statProjects.textContent = sampleProjects.length;
+        if (progress >= total) { clearInterval(interval); finishExport(); }
+      }, 80);
+    }
+
+    function finishExport() {
+      isExporting = false; exportBtn.disabled = false; exportBtn.textContent = '再次导出';
+      particles.classList.remove('flowing'); flowCard.classList.add('flow-complete');
+      flowStatus.textContent = '导出完成'; flowStatus.classList.remove('status-pulse','text-app-accent'); flowStatus.classList.add('text-app-success');
+      currentFile.textContent = '所有会话已导出'; progressPercent.classList.add('text-app-success');
+    }
+
+    exportBtn.addEventListener('click', startExport);
+
+    function showToast(message, type='info') {
+      const toast = document.createElement('div');
+      const colorClass = type === 'success' ? 'border-app-success text-app-success' : type === 'warning' ? 'border-app-warning text-app-warning' : 'border-app-accent text-app-accent';
+      toast.className = `pointer-events-auto flex items-center gap-2 px-4 py-3 bg-app-surface border ${colorClass} rounded-lg shadow-lg text-xs font-medium transform translate-x-full opacity-0 transition-all duration-300`;
+      toast.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${type==='success'?'bg-app-success':type==='warning'?'bg-app-warning':'bg-app-accent'}"></span><span>${message}</span>`;
+      toastContainer.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.remove('translate-x-full','opacity-0'));
+      setTimeout(() => { toast.classList.add('translate-x-full','opacity-0'); setTimeout(()=>toast.remove(),300); }, 2500);
+    }
+
+    let isScanning = false;
+    function autoScan() {
+      if (isScanning) return; isScanning = true;
+      autoScanBtn.disabled = true;
+      autoScanBtn.innerHTML = `<div class="spinner w-3.5 h-3.5 border-2"></div>扫描中...`;
+      dbPathInput.value = ''; dbPathInput.placeholder = '正在扫描常见安装位置...';
+      dbStatus.className = 'absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 text-[11px] font-medium text-app-accent';
+      dbStatusDot.className = 'w-1.5 h-1.5 rounded-full bg-app-accent status-pulse'; dbStatusText.textContent = '扫描中';
+      setTimeout(() => {
+        dbPathInput.value = 'C:\\Users\\<user>\\AppData\\Roaming\\Trae CN\\ModularData\\ai-agent\\database.db'; dbPathInput.placeholder = '';
+        dbStatus.className = 'absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 text-[11px] font-medium text-app-success';
+        dbStatusDot.className = 'w-1.5 h-1.5 rounded-full bg-app-success'; dbStatusText.textContent = '已找到';
+        autoScanBtn.disabled = false;
+        autoScanBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>自动扫描`;
+        showToast('已自动定位到 Trae CN 数据库','success'); isScanning = false;
+      }, 1800);
+    }
+    autoScanBtn.addEventListener('click', autoScan);
+
+    function openSettings() { settingsBackdrop.classList.add('open'); settingsPanel.classList.add('open'); document.body.style.overflow = 'hidden'; }
+    function closeSettings() { settingsBackdrop.classList.remove('open'); settingsPanel.classList.remove('open'); document.body.style.overflow = ''; }
+    settingsBtn.addEventListener('click', openSettings); settingsClose.addEventListener('click', closeSettings); settingsBackdrop.addEventListener('click', closeSettings);
+
+    themeOptions.forEach(btn => btn.addEventListener('click', () => {
+      themeOptions.forEach(b => b.classList.remove('active')); btn.classList.add('active');
+      const theme = btn.dataset.theme;
+      showToast(`主题已切换为：${theme==='dark'?'深色':theme==='light'?'浅色':'跟随系统'}`,'info');
+    }));
+
+    clearKeyCacheBtn.addEventListener('click', () => {
+      clearKeyCacheBtn.textContent = '已清除'; clearKeyCacheBtn.disabled = true; clearKeyCacheBtn.classList.add('opacity-60');
+      showToast('密钥缓存已清除','success');
+      setTimeout(() => { clearKeyCacheBtn.textContent = '清除'; clearKeyCacheBtn.disabled = false; clearKeyCacheBtn.classList.remove('opacity-60'); }, 2000);
+    });
+  </script>
+</body>
+</html>

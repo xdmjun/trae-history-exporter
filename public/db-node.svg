@@ -1,0 +1,8 @@
+<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- 数据库节点图标 -->
+  <rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="#1E293B" stroke="#2A3A55"/>
+  <ellipse cx="16" cy="11" rx="10" ry="4" fill="#22D3EE" opacity="0.3"/>
+  <path d="M6 11v10c0 2.2 4.5 4 10 4s10-1.8 10-4V11" stroke="#22D3EE" stroke-width="1.5" opacity="0.6"/>
+  <path d="M6 17c0 2.2 4.5 4 10 4s10-1.8 10-4" stroke="#22D3EE" stroke-width="1.2" opacity="0.4"/>
+  <text x="16" y="25" text-anchor="middle" fill="#94A3B8" font-size="8" font-family="system-ui" font-weight="600">DB</text>
+</svg>

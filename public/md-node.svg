@@ -1,0 +1,6 @@
+<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Markdown 节点图标 -->
+  <rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="#1E293B" stroke="#2A3A55"/>
+  <path d="M8 12h16M8 12v10h16V12M8 12l4 4m12-4l-4 4m-4 2v-6" stroke="#22D3EE" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>
+  <text x="16" y="25" text-anchor="middle" fill="#94A3B8" font-size="8" font-family="system-ui" font-weight="600">MD</text>
+</svg>
