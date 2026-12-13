@@ -38,3 +38,9 @@ pnpm tauri dev
 ```bash
 pnpm tauri build
 ```
+
+产物在 `src-tauri/target/release/bundle/`（NSIS 安装包与 MSI）。
+
+## 许可证
+
+[MIT](LICENSE) © 薛定喵君

@@ -3,6 +3,7 @@ name = "trae-history-exporter"
 version = "1.0.0"
 description = "Trae History Exporter - Export Trae AI IDE chat history to Markdown"
 authors = ["薛定喵君"]
+license = "MIT"
 edition = "2021"
 
 [lib]

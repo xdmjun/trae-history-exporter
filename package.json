@@ -3,6 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "author": "薛定喵君",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
