@@ -15,6 +15,12 @@ dist
 dist-ssr
 *.local
 
+# Local release artifacts
+/release/
+
+# Local dev notes
+task_plan.md
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

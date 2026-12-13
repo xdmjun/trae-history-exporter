@@ -164,7 +164,7 @@ pub mod win32 {
             .ok()?;
 
         let stdout = String::from_utf8_lossy(&output.stdout);
-        debug_to_file!("[DEBUG] tasklist output:\n{}", stdout);
+        debug_to_file!("[DEBUG] tasklist output:\n{}", &stdout);
 
         let mut pids: Vec<(u32, usize)> = Vec::new();
 
@@ -201,7 +201,7 @@ pub mod win32 {
 
             if let Ok(output) = mod_output {
                 let mod_stdout = String::from_utf8_lossy(&output.stdout);
-                debug_to_file!("[DEBUG] tasklist /M output for PID {}:\n{}", pid, mod_stdout);
+                debug_to_file!("[DEBUG] tasklist /M output for PID {}:\n{}", pid, &mod_stdout);
 
                 if mod_stdout.to_lowercase().contains("ai_agent") {
                     debug_to_file!("[DEBUG] Found ai_agent.dll in PID {} ({}KB)", pid, mem);
@@ -623,7 +623,7 @@ pub mod win32 {
             DatabaseFileInfo::load(db_path).ok_or_else(|| "无法读取数据库文件".to_string())?;
         debug_to_file!(
             "[DEBUG] Database loaded: salt_hex={}, size={}MB",
-            db_info.salt_hex,
+            &db_info.salt_hex,
             std::fs::metadata(db_path).map(|m| m.len() / 1024 / 1024).unwrap_or(0)
         );
 
@@ -683,7 +683,7 @@ pub mod win32 {
         );
 
         if let Some(key) = found_keys.into_iter().next() {
-            debug_to_file!("[DEBUG] Returning verified key: {}", key.enc_key);
+            debug_to_file!("[DEBUG] Returning verified key: {}", &key.enc_key);
             Ok(key)
         } else {
             Err(format!(
